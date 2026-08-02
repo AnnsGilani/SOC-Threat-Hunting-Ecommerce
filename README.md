@@ -80,6 +80,15 @@ index=web_lab clientip="89.159.44.17" | stats count by user | sort -count
 
 A Splunk Classic dashboard (`dashboard/ecommerce_soc_dashboard.xml`) consolidates all five findings alongside baseline traffic panels: a KPI strip, an overall traffic timeline, the confirmed-IOC table, and a dedicated drill-down panel per finding.
 
+## MITRE ATT&CK Mapping
+
+| Finding | Technique |
+|---------|-----------|
+| SQL Injection | Exploit Public-Facing Application (T1190) |
+| Credential Brute Force | Brute Force (T1110) |
+| Directory Enumeration | Reconnaissance / Active Scanning (TA0043) |
+| Administrative Portal Attack | Brute Force (T1110) |
+
 ## Recommendations
 
 - Deploy a Web Application Firewall (WAF)
@@ -91,7 +100,7 @@ A Splunk Classic dashboard (`dashboard/ecommerce_soc_dashboard.xml`) consolidate
 
 ## Key takeaways
 
-<!-- Your own reflection goes here — what surprised you, what you'd investigate differently next time, what you'd add to the dashboard going forward. -->
+This investigation reinforced the importance of establishing a baseline before searching for anomalies. Rather than relying solely on individual events, I learned to validate findings using statistical aggregation (`stats`) and timeline analysis (`timechart`) to accurately determine attack scope and duration. Building the dashboard also improved my ability to translate raw log data into actionable security insights.
 
 ## Repository contents
 
