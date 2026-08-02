@@ -2,7 +2,7 @@
 
 Self-directed SOC investigation of a simulated e-commerce web server, using Splunk Enterprise and SPL to detect, correlate, and document real attack behavior mixed into ordinary traffic.
 
-![Dashboard overview](screenshots/dashboard-overview.png)
+![Dashboard overview](soc_threat_hunting_dashboard_-_e-commerce_web_logs-2026-08-02)
 <!-- Full-dashboard screenshot or PDF export goes here -->
 
 ## Overview
