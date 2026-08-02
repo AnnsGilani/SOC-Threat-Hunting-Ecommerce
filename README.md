@@ -8,7 +8,7 @@ This project demonstrates a complete SOC investigation workflow, including threa
 
 # Dashboard Overview
 
-![Dashboard Overview](investigationscreenshots/dashboard-overview.png)
+![Dashboard Overview](soc_threat_hunting_dashboard_-_e-commerce_web_logs-2026-08-02.pdf)
 
 ---
 
@@ -58,7 +58,7 @@ The completed investigation identified five confirmed malicious campaigns.
 - **Confirmed Malicious IPs:** 5
 - **Malicious Events Investigated:** 13,100
 
-![Investigation Metrics](investigationscreenshots/dashboard-metrics.png)
+![Investigation Metrics](investigationscreenshots/dashboard-overview.png)
 
 ---
 
@@ -132,7 +132,7 @@ index=web_lab (clientip="167.25.135.250" OR clientip="188.32.158.82")
 
 ### Attack Timelines
 
-![Attack Timelines](investigationscreenshots/attack-timelines.png)
+![Attack Timelines](investigationscreenshots/traffic-timeline.png)
 
 ---
 
@@ -151,10 +151,10 @@ index=web_lab clientip="89.159.44.17"
 | stats count by user
 | sort -count
 ```
-
+![All findings](investigationscreenshots/image3.png)
 ### Attempted Usernames
 
-![Attempted Usernames](investigationscreenshots/attempted-usernames.png)
+![Attempted Usernames](investigationscreenshots/image4.png)
 
 ---
 
