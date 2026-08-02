@@ -151,10 +151,10 @@ index=web_lab clientip="89.159.44.17"
 | stats count by user
 | sort -count
 ```
-![All findings](investigationscreenshots/image 3.png)
+![All findings](investigationscreenshots/image3.png)
 ### Attempted Usernames
 
-![Attempted Usernames](investigationscreenshots/image 4.png)
+![Attempted Usernames](investigationscreenshots/image4.png)
 
 ---
 
