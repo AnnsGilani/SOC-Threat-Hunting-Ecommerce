@@ -1,118 +1,274 @@
 # E-commerce SOC Investigation — Splunk Threat Hunting Project
 
-Self-directed SOC investigation of a simulated e-commerce web server, using Splunk Enterprise and SPL to detect, correlate, and document real attack behavior mixed into ordinary traffic.
+A self-directed Security Operations Center (SOC) investigation performed using **Splunk Enterprise** and **Search Processing Language (SPL)** to detect, investigate, and document multiple web application attacks hidden within realistic e-commerce traffic.
 
-![Dashboard overview](soc_threat_hunting_dashboard_-_e-commerce_web_logs-2026-08-02)
-<!-- Full-dashboard screenshot or PDF export goes here -->
+This project demonstrates a complete SOC investigation workflow, including threat hunting, IOC identification, timeline analysis, dashboard creation, and incident reporting.
 
-## Overview
+---
 
-- **Dataset:** 250,000 events, Apache Combined Log Format
-- **Time range:** 14 days (6–19 Jul 2026)
-- **Unique client IPs:** ~1,383
-- **Tooling:** Splunk Enterprise, SPL
-- **Confirmed findings:** 5 distinct attack campaigns identified and validated
+# Dashboard Overview
 
-The dataset is a synthetic access log built to simulate realistic e-commerce traffic — normal browsing, checkout flows, static assets, health checks — with attack campaigns woven directly into the same timeline. Attacker IPs were **not** placed in a separate address range from legitimate traffic, which meant detection had to come from behavior (request rate, payload content, response-code pattern, target endpoint) rather than a simple IP-block filter.
+![Dashboard Overview](investigationscreenshots/dashboard-overview.png)
 
-## Methodology
+---
 
-1. Established a baseline of normal web traffic (volume, status code mix, HTTP methods)
-2. Identified the most active client IPs
-3. Reviewed requested URIs for malicious patterns
-4. Examined HTTP response codes for anomalies
-5. Investigated suspicious user agents
-6. Correlated timestamps and attack sequences using `timechart`
-7. Validated total scope of each finding using `stats` aggregation rather than the raw event list (see note below)
-8. Documented evidence and built a dashboard for ongoing monitoring
+# Project Overview
 
-**A lesson learned along the way:** Splunk's default event list view only shows a capped page of results. Early in this investigation, eyeballing that view understated one campaign's actual duration significantly. Running `stats count, min(_time) as first, max(_time) as last by clientip` instead gave the true window every time — now a standing habit for every finding below.
+## Scenario
 
-## Confirmed IOC summary
+A simulated e-commerce company reported unusual website slowdowns and suspicious activity affecting its administrative portal. The objective was to analyze Apache web server logs, distinguish legitimate customer traffic from malicious behavior, identify Indicators of Compromise (IOCs), and produce an investigation report suitable for a SOC environment.
 
-| Source IP | Attack Type | Severity | Status |
-|---|---|---|---|
-| `111.115.221.94` | SQL Injection (automated, sqlmap) | High | Detected |
-| `59.32.208.15` | Credential Brute Force (`/wp-login.php`) | Critical | Detected — 1 successful login after ~3,200 attempts |
-| `167.25.135.250` | Directory Enumeration | High | Detected |
-| `188.32.158.82` | Forced Browsing (Feroxbuster) | Medium | Detected |
-| `89.159.44.17` | Administrative Portal Attack (Basic-Auth brute force) | Critical | Detected — 1 successful login after ~1,400 attempts |
+---
 
-## Detailed findings
+## Dataset
 
-### Finding 1 — SQL injection (`111.115.221.94`)
-Automated SQL injection payloads observed in URI parameters, concentrated in a short, high-frequency window.
+- **Source:** Synthetic Apache Access Logs
+- **Log Format:** Apache Combined Log Format
+- **Total Events:** **249,897**
+- **Investigation Period:** **6 July – 19 July 2026**
+- **Unique Client IPs:** **1,383**
+- **Platform:** Splunk Enterprise
+- **Language:** SPL (Search Processing Language)
+
+The dataset intentionally mixes legitimate browsing activity with multiple attack campaigns, requiring behavioral analysis rather than simple IP filtering.
+
+---
+
+# Investigation Methodology
+
+The investigation followed a structured SOC workflow:
+
+1. Established a baseline of normal web traffic.
+2. Identified high-volume client IPs.
+3. Reviewed HTTP request methods and requested URIs.
+4. Investigated abnormal HTTP response codes.
+5. Correlated suspicious user agents.
+6. Built attack timelines using `timechart`.
+7. Validated attack scope using `stats`, `top`, and aggregation commands.
+8. Documented evidence and produced an interactive Splunk dashboard.
+
+---
+
+# Investigation Metrics
+
+The completed investigation identified five confirmed malicious campaigns.
+
+- **Total Events:** 249,897
+- **Unique Client IPs:** 1,383
+- **Confirmed Malicious IPs:** 5
+- **Malicious Events Investigated:** 13,100
+
+![Investigation Metrics](investigationscreenshots/dashboard-metrics.png)
+
+---
+
+# Confirmed Indicators of Compromise (IOCs)
+
+| Source IP | Attack | Severity | Status |
+|-----------|---------|----------|--------|
+| **111.115.221.94** | SQL Injection | High | Confirmed |
+| **59.32.208.15** | Credential Brute Force | Critical | Confirmed |
+| **167.25.135.250** | Directory Enumeration | High | Confirmed |
+| **188.32.158.82** | Forced Browsing (Feroxbuster) | Medium | Confirmed |
+| **89.159.44.17** | Administrative Portal Attack | Critical | Confirmed |
+
+### IOC Summary Dashboard
+
+![IOC Summary](investigationscreenshots/ioc-summary.png)
+
+---
+
+# Detailed Findings
+
+## Finding 1 — SQL Injection
+
+**Source IP:** `111.115.221.94`
+
+The attacker generated automated SQL injection payloads against application parameters, producing repeated HTTP 404/500 responses within a short time window.
+
+Investigation Query
 
 ```spl
-index=web_lab clientip="111.115.221.94" | timechart span=5m count by status
+index=web_lab clientip="111.115.221.94"
+| timechart span=5m count by status
 ```
 
-<!-- screenshot: screenshots/finding-1-sqli-timeline.png -->
+---
 
-### Finding 2 — Credential brute force (`59.32.208.15`)
-Sustained POST requests against `/wp-login.php` over ~32 minutes, ~3,200 attempts, resolving in a single successful authentication immediately following the failure burst.
+## Finding 2 — Credential Brute Force
+
+**Source IP:** `59.32.208.15`
+
+Thousands of authentication attempts targeted `/wp-login.php`.
+
+The attack eventually resulted in a successful login after approximately **3,200 failed attempts**, indicating compromised credentials.
+
+Investigation Query
 
 ```spl
-index=web_lab clientip="59.32.208.15" | timechart span=1m count by status
+index=web_lab clientip="59.32.208.15"
+| timechart span=1m count by status
 ```
 
-<!-- screenshot: screenshots/finding-2-bruteforce-timeline.png -->
+---
 
-### Findings 3 & 4 — Directory enumeration / forced browsing
-Two independent enumeration waves against different endpoints, one identified by its Feroxbuster user-agent string.
+## Findings 3 & 4 — Directory Enumeration & Forced Browsing
+
+**Source IPs**
+
+- `167.25.135.250`
+- `188.32.158.82`
+
+Large-scale enumeration activity targeted hidden resources and administrative endpoints.
+
+One campaign clearly identified itself through the **Feroxbuster** user agent.
+
+Investigation Query
 
 ```spl
-index=web_lab (clientip="167.25.135.250" OR clientip="188.32.158.82") | timechart span=2m count by clientip
+index=web_lab (clientip="167.25.135.250" OR clientip="188.32.158.82")
+| timechart span=2m count by clientip
 ```
 
-<!-- screenshot: screenshots/finding-3-4-enum-comparison.png -->
+### Attack Timelines
 
-### Finding 5 — Administrative portal attack (`89.159.44.17`)
-HTTP Basic-Auth brute force against `/admin/`. Because the target uses Basic-Auth, attempted usernames are recoverable directly from Splunk's `user` field — a stronger IOC than request volume alone.
+![Attack Timelines](investigationscreenshots/attack-timelines.png)
+
+---
+
+## Finding 5 — Administrative Portal Attack
+
+**Source IP:** `89.159.44.17`
+
+An HTTP Basic Authentication brute-force attack targeted the `/admin/` portal.
+
+Because Basic Authentication exposes usernames within requests, attempted usernames were extracted directly from Splunk's parsed `user` field.
+
+Investigation Query
 
 ```spl
-index=web_lab clientip="89.159.44.17" | stats count by user | sort -count
+index=web_lab clientip="89.159.44.17"
+| stats count by user
+| sort -count
 ```
 
-<!-- screenshot: screenshots/finding-5-admin-usernames.png -->
+### Attempted Usernames
 
-## Dashboard
+![Attempted Usernames](investigationscreenshots/attempted-usernames.png)
 
-A Splunk Classic dashboard (`dashboard/ecommerce_soc_dashboard.xml`) consolidates all five findings alongside baseline traffic panels: a KPI strip, an overall traffic timeline, the confirmed-IOC table, and a dedicated drill-down panel per finding.
+---
 
-## MITRE ATT&CK Mapping
+# Splunk Dashboard
 
-| Finding | Technique |
-|---------|-----------|
-| SQL Injection | Exploit Public-Facing Application (T1190) |
-| Credential Brute Force | Brute Force (T1110) |
-| Directory Enumeration | Reconnaissance / Active Scanning (TA0043) |
-| Administrative Portal Attack | Brute Force (T1110) |
+A custom Splunk Classic Dashboard was developed to provide continuous monitoring and visualization of investigation findings.
 
-## Recommendations
+Dashboard panels include:
+
+- Executive KPI Summary
+- Traffic Timeline by HTTP Status
+- Top Source IPs
+- IOC Summary Table
+- SQL Injection Timeline
+- Credential Brute Force Timeline
+- Directory Enumeration Timeline
+- Administrative Portal Attack Timeline
+- Attempted Usernames Table
+
+Dashboard configuration:
+
+```
+dashboard/
+└── ecommerce_soc_dashboard.xml
+```
+
+---
+
+# MITRE ATT&CK Mapping
+
+| Finding | MITRE Technique |
+|----------|-----------------|
+| SQL Injection | T1190 – Exploit Public-Facing Application |
+| Credential Brute Force | T1110 – Brute Force |
+| Directory Enumeration | TA0043 – Reconnaissance |
+| Forced Browsing | T1595 – Active Scanning |
+| Administrative Portal Attack | T1110 – Brute Force |
+
+---
+
+# Recommendations
+
+Based on the investigation, the following security improvements are recommended:
 
 - Deploy a Web Application Firewall (WAF)
-- Enforce Multi-Factor Authentication on all privileged accounts
-- Rate-limit authentication endpoints
-- Monitor for repeated 404/403 bursts from a single source
-- Detect and block known automated scanning tools by user agent
-- Validate and sanitize all user input
+- Enable Multi-Factor Authentication (MFA)
+- Implement authentication rate limiting
+- Monitor repeated HTTP 403 and 404 responses
+- Detect known scanning tools via User-Agent analysis
+- Sanitize and validate all user input
+- Monitor administrative endpoints separately
+- Generate alerts for abnormal authentication failures
 
-## Key takeaways
+---
 
-This investigation reinforced the importance of establishing a baseline before searching for anomalies. Rather than relying solely on individual events, I learned to validate findings using statistical aggregation (`stats`) and timeline analysis (`timechart`) to accurately determine attack scope and duration. Building the dashboard also improved my ability to translate raw log data into actionable security insights.
+# Skills Demonstrated
 
-## Repository contents
+- Security Monitoring
+- Threat Hunting
+- Log Analysis
+- IOC Identification
+- Web Attack Detection
+- SPL Query Development
+- Timeline Correlation
+- Dashboard Development
+- Incident Documentation
+- MITRE ATT&CK Mapping
+
+---
+
+# Key Takeaways
+
+This project strengthened my understanding of real-world SOC investigations by emphasizing behavioral analysis instead of relying solely on individual log entries.
+
+Key lessons learned include:
+
+- Building traffic baselines before hunting threats
+- Using statistical aggregation (`stats`) to validate findings
+- Correlating events with `timechart`
+- Identifying attacks through HTTP methods, status codes, and URI patterns
+- Translating raw log data into actionable security dashboards and incident reports
+
+---
+
+# Repository Structure
 
 ```
+.
 ├── README.md
+├── SPL_Queries.md
+├── SOC Threat Hunting Investigation Report.pdf
 ├── dashboard/
 │   └── ecommerce_soc_dashboard.xml
-├── screenshots/
-└── report/
-    └── SOC_Threat_Hunting_Investigation_Report.pdf
+└── investigationscreenshots/
+    ├── dashboard-overview.png
+    ├── dashboard-metrics.png
+    ├── attack-timelines.png
+    ├── ioc-summary.png
+    └── attempted-usernames.png
 ```
 
-## Author
+---
 
-Muhammad Anas Gilani — BSCS student, working toward SOC analysis and cloud security engineering.
+# Author
+
+**Muhammad Anas Gilani**
+
+Computer Science Student | Aspiring SOC Analyst | Cloud Security Enthusiast
+
+**Technologies**
+
+- Splunk Enterprise
+- Search Processing Language (SPL)
+- Apache Access Logs
+- SOC Investigation
+- Threat Hunting
+- MITRE ATT&CK
